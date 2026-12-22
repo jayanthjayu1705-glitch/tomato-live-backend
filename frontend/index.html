@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tomato Land 🍅 — Fresh Farm Tomatoes Live</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+
+  <!-- Persistent Top Safety Switcher: Frontend vs Backend -->
+  <div class="mode-switcher-bar">
+    <div class="mode-brand">🍅 Tomato Live Suite</div>
+    <div class="mode-buttons">
+      <button id="btn-mode-frontend" class="mode-btn active" type="button">🛍️ Frontend (Customer App)</button>
+      <button id="btn-mode-backend" class="mode-btn" type="button">⚙️ Backend (API &amp; Live Ops)</button>
+    </div>
+  </div>
+
+  <!-- Slide-down Web Notification Banner (backup if OS notifications are muted) -->
+  <div id="notif-banner" class="notif-banner hidden">
+    <div class="notif-icon">📲</div>
+    <div class="notif-text">
+      <strong id="notif-title">Tomato Land OTP</strong>
+      <p id="notif-body">Your OTP is 000000</p>
+    </div>
+    <button id="btn-autofill-otp" class="btn-pill-sm" type="button">Auto-Fill</button>
+    <button id="btn-close-notif" class="notif-close" type="button">✕</button>
+  </div>
+
+  <!-- Toast Popup -->
+  <div id="toast-wrap" class="toast-wrap"></div>
+
+  <!-- ==================== SCREEN 1: WELCOME & OTP LOGIN ==================== -->
+  <section id="screen-login" class="screen active login-screen">
+    <div class="login-card">
+      <div class="mascot-badge">🍅</div>
+      <span class="cute-pill">Fresh From Local Farms</span>
+      <h1 class="hero-title">Welcome to <span>Tomato Land</span></h1>
+      <p class="hero-sub">Juicy desi, cherry &amp; organic tomatoes from neighbourhood shops — tracked live to your door!</p>
+
+      <div class="phone-box">
+        <label for="mobile-input">Enter Your Mobile Number</label>
+        <div class="phone-input-wrap">
+          <span class="country-code">🇮🇳 +91</span>
+          <input id="mobile-input" type="tel" maxlength="10" placeholder="98765 43210" autocomplete="tel" />
+        </div>
+        <button id="btn-send-otp" class="btn-primary full-btn" type="button">Send OTP Notification 🔔</button>
+        <p id="login-hint" class="tiny-hint">A random 6-digit OTP will pop up as a web notification.</p>
+      </div>
+
+      <div id="otp-section" class="otp-section hidden">
+        <label for="otp-input">Enter 6-Digit OTP</label>
+        <input id="otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="• • • • • •" class="otp-input" />
+        <button id="btn-verify-otp" class="btn-green full-btn" type="button">Verify &amp; Enter Tomato Land →</button>
+        <button id="btn-resend-otp" class="link-btn" type="button">Didn't see it? Resend OTP</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 2: TOMATO MENU HOME ==================== -->
+  <section id="screen-home" class="screen">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <span class="brand-emoji">🍅</span>
+        <div>
+          <h2>Tomato Land</h2>
+          <small id="nav-phone-badge">+91 • Bengaluru</small>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btn-open-orders" class="orders-nav-btn" type="button">
+          📦 Track Orders <span id="orders-badge-count" class="cart-count green">0</span>
+        </button>
+        <button id="btn-open-cart" class="cart-btn" type="button">
+          🛒 Cart <span id="cart-badge-count" class="cart-count">0</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="page-wrap">
+      <!-- Jump back to active live delivery if one exists -->
+      <div id="active-order-strip" class="active-strip hidden">
+        <div>
+          <strong>🛵 Your tomato order is live!</strong>
+          <span id="active-strip-status">Preparing your fresh pack...</span>
+        </div>
+        <button id="btn-jump-tracking" class="btn-pill-sm" type="button">Track Live →</button>
+      </div>
+
+      <div class="banner-card">
+        <div>
+          <span class="cute-pill white">✨ Today's Harvest</span>
+          <h3>Pick Your Favourite Tomatoes</h3>
+          <p>Tap any tomato to view weight, farm story, refund info &amp; live delivery time.</p>
+        </div>
+        <div class="banner-art">🍅🌿</div>
+      </div>
+
+      <div class="controls-bar">
+        <input id="search-input" type="search" placeholder="🔍 Search cherry, desi, green, shop name..." />
+        <div id="category-pills" class="cat-pills">
+          <button class="cat-pill active" data-cat="all" type="button">All</button>
+          <button class="cat-pill" data-cat="desi" type="button">Desi / Daily</button>
+          <button class="cat-pill" data-cat="cherry" type="button">Cherry</button>
+          <button class="cat-pill" data-cat="organic" type="button">Organic</button>
+          <button class="cat-pill" data-cat="cooking" type="button">Cooking</button>
+        </div>
+      </div>
+
+      <div id="tomato-grid" class="tomato-grid"></div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 3: FULL-SCREEN TOMATO DETAILS ==================== -->
+  <section id="screen-detail" class="screen detail-screen">
+    <div class="detail-header">
+      <button id="btn-detail-back" class="back-btn" type="button">← Back to Menu</button>
+      <span id="detail-tag" class="cute-pill">Fresh Harvest</span>
+    </div>
+
+    <div class="detail-layout">
+      <div class="detail-photo-card">
+        <img id="detail-img" src="" alt="Tomato photo" />
+      </div>
+
+      <div class="detail-info-card">
+        <div class="shop-row">
+          <span id="detail-shop" class="shop-chip">🏪 Farm Shop</span>
+          <span id="detail-rating" class="rating-chip">★ 4.8</span>
+        </div>
+
+        <h1 id="detail-name">Tomato Name</h1>
+
+        <div class="detail-price-row">
+          <strong id="detail-price">₹45</strong>
+          <span id="detail-weight" class="weight-pill">per 500g</span>
+        </div>
+
+        <div class="info-badges">
+          <div class="info-tile">
+            <span>⏱ Delivery Time</span>
+            <strong id="detail-delivery">15–20 mins</strong>
+          </div>
+          <div class="info-tile">
+            <span>🔄 Refund Policy</span>
+            <strong id="detail-refund">Refundable</strong>
+          </div>
+          <div class="info-tile">
+            <span>🌱 Farm Origin</span>
+            <strong id="detail-origin">Kolar Farms</strong>
+          </div>
+        </div>
+
+        <div class="about-box">
+          <h4>About This Tomato</h4>
+          <p id="detail-about"></p>
+        </div>
+
+        <div class="detail-actions">
+          <button id="btn-detail-add-cart" class="btn-outline" type="button">🛒 Add to Cart</button>
+          <button id="btn-detail-buy-now" class="btn-primary" type="button">⚡ Buy Now</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 4: QUANTITY & DELIVERY ADDRESS ==================== -->
+  <section id="screen-checkout" class="screen">
+    <header class="topbar">
+      <button id="btn-checkout-back" class="back-btn" type="button">← Back</button>
+      <h2>Checkout &amp; Address</h2>
+      <div style="width:70px;"></div>
+    </header>
+
+    <div class="page-wrap narrow">
+      <!-- Quantity & Pieces Card -->
+      <div class="card">
+        <div class="card-title-row">
+          <h3>1. Your Tomatoes &amp; Quantity</h3>
+          <span class="tiny-hint">Tap + or − to change packs</span>
+        </div>
+        <div id="checkout-items-list" class="checkout-list"></div>
+
+        <div class="bill-box">
+          <div class="bill-row"><span>Items Subtotal</span><strong id="checkout-subtotal">₹0</strong></div>
+          <div class="bill-row"><span>Express Delivery</span><strong id="checkout-delivery-fee">₹15</strong></div>
+          <div class="bill-row total"><span>Total Payable</span><strong id="checkout-grand-total">₹0</strong></div>
+        </div>
+      </div>
+
+      <!-- Delivery Address Card -->
+      <div class="card">
+        <div class="card-title-row">
+          <h3>2. Delivery Address</h3>
+          <div class="loc-btn-group">
+            <button id="btn-use-gps" type="button" class="btn-pill-sm green">📍 Use Current Location</button>
+            <button id="btn-random-loc" type="button" class="btn-pill-sm">🎲 Random Spot</button>
+          </div>
+        </div>
+        <p id="gps-status-text" class="gps-note">📍 Default area ready: Bengaluru (or tap Use Current Location)</p>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="addr-door">Door / Flat / House No. *</label>
+            <input id="addr-door" type="text" placeholder="e.g. #42, 2nd Floor" />
+          </div>
+          <div class="field">
+            <label for="addr-pincode">Pincode *</label>
+            <input id="addr-pincode" type="text" inputmode="numeric" maxlength="6" placeholder="e.g. 560068" />
+          </div>
+          <div class="field full">
+            <label for="addr-street">Street / Layout / Area *</label>
+            <input id="addr-street" type="text" placeholder="e.g. Roopena Agrahara, Bommanahalli" />
+          </div>
+          <div class="field full">
+            <label for="addr-landmark">Landmark</label>
+            <input id="addr-landmark" type="text" placeholder="e.g. Near Provision Store / Temple" />
+          </div>
+        </div>
+
+        <button id="btn-go-payment" class="btn-primary full-btn big-cta" type="button">Place Order &amp; Choose Payment →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 5: PAYMENT SECTION ==================== -->
+  <section id="screen-payment" class="screen">
+    <header class="topbar">
+      <button id="btn-payment-back" class="back-btn" type="button">← Back</button>
+      <h2>Payment</h2>
+      <div style="width:70px;"></div>
+    </header>
+
+    <div class="page-wrap narrow">
+      <div class="pay-summary-banner">
+        <div>
+          <small>Order ID</small>
+          <strong id="pay-order-summary-id">ord_...</strong>
+        </div>
+        <div class="right">
+          <small>Amount to Pay</small>
+          <strong id="pay-amount-display" class="pay-big-price">₹0</strong>
+        </div>
+      </div>
+
+      <!-- Payment Tabs -->
+      <div class="pay-tabs">
+        <button id="pay-tab-upi" class="pay-tab active" data-method="upi" type="button">📱 UPI &amp; Scanner</button>
+        <button id="pay-tab-card" class="pay-tab" data-method="card" type="button">💳 Card</button>
+        <button id="pay-tab-cod" class="pay-tab" data-method="cod" type="button">💵 Pay on Delivery</button>
+      </div>
+
+      <!-- UPI Pane -->
+      <div id="pay-pane-upi" class="card pay-pane active">
+        <h3>Pay Instantly via UPI</h3>
+        <p class="tiny-hint">Choose your UPI app or scan the QR code below:</p>
+
+        <div id="upi-apps" class="upi-app-grid">
+          <button type="button" class="upi-app active" data-app="PhonePe">
+            <span class="upi-dot phonepe">Pe</span>
+            <strong>PhonePe</strong>
+          </button>
+          <button type="button" class="upi-app" data-app="Google Pay">
+            <span class="upi-dot gpay">G</span>
+            <strong>Google Pay</strong>
+          </button>
+          <button type="button" class="upi-app" data-app="Paytm">
+            <span class="upi-dot paytm">P</span>
+            <strong>Paytm</strong>
+          </button>
+        </div>
+
+        <div class="qr-box">
+          <div class="qr-frame">
+            <img id="upi-qr-img" src="" alt="Scan UPI QR Code" />
+          </div>
+          <p><strong>Scan QR with PhonePe / GPay</strong></p>
+          <small id="upi-qr-amount">tomatoland@upi · ₹0</small>
+        </div>
+
+        <div class="field" style="margin-top:12px;">
+          <label for="upi-id-input">Or Enter UPI ID (Optional)</label>
+          <input id="upi-id-input" type="text" placeholder="yourname@okaxis" />
+        </div>
+
+        <button id="btn-pay-upi" class="btn-green full-btn big-cta" type="button">✅ Pay Now via UPI</button>
+      </div>
+
+      <!-- Card Pane -->
+      <div id="pay-pane-card" class="card pay-pane">
+        <h3>Credit / Debit Card</h3>
+        <div class="form-grid" style="margin-top:10px;">
+          <div class="field full">
+            <label for="card-number">Card Number</label>
+            <input id="card-number" type="text" maxlength="19" placeholder="4532 1190 8821 4409" />
+          </div>
+          <div class="field">
+            <label for="card-expiry">Expiry (MM/YY)</label>
+            <input id="card-expiry" type="text" maxlength="5" placeholder="08/29" />
+          </div>
+          <div class="field">
+            <label for="card-cvv">CVV</label>
+            <input id="card-cvv" type="password" maxlength="3" placeholder="123" />
+          </div>
+          <div class="field full">
+            <label for="card-name">Name on Card</label>
+            <input id="card-name" type="text" placeholder="Jayanth M S" />
+          </div>
+        </div>
+        <button id="btn-pay-card" class="btn-primary full-btn big-cta" type="button">💳 Pay Securely by Card</button>
+      </div>
+
+      <!-- Cash on Delivery Pane -->
+      <div id="pay-pane-cod" class="card pay-pane">
+        <div class="cod-box">
+          <div class="cod-emoji">🛵💵</div>
+          <h3>Pay on Delivery</h3>
+          <p>Keep <strong id="cod-amount-text">₹0</strong> ready in cash or scan our delivery partner's UPI QR when your fresh tomatoes arrive!</p>
+        </div>
+        <button id="btn-pay-cod" class="btn-green full-btn big-cta" type="button">✅ Confirm Cash on Delivery</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 6: LIVE MAP & DELIVERY PARTNER ==================== -->
+  <section id="screen-tracking" class="screen">
+    <header class="topbar">
+      <button id="btn-track-home" class="back-btn" type="button">← Shop More</button>
+      <h2>Live Delivery Map</h2>
+      <span id="track-status-pill" class="status-pill">PREPARING</span>
+    </header>
+
+    <div class="page-wrap track-layout">
+      <!-- Map Card -->
+      <div class="map-card">
+        <div class="map-eta-bar">
+          <div>
+            <small>ESTIMATED ARRIVAL</small>
+            <strong id="track-eta-big">Calculating...</strong>
+          </div>
+          <div class="right">
+            <small>DISTANCE LEFT</small>
+            <strong id="track-dist-big">-- km</strong>
+          </div>
+        </div>
+
+        <div id="track-map" class="track-map"></div>
+
+        <!-- 5 Step Progress Tracker -->
+        <div id="track-steps" class="track-steps">
+          <div class="t-step done" data-s="PLACED"><span>1</span><small>Placed</small></div>
+          <div class="t-step" data-s="ACCEPTED"><span>2</span><small>Confirmed</small></div>
+          <div class="t-step" data-s="READY"><span>3</span><small>Packed</small></div>
+          <div class="t-step" data-s="PICKED_UP"><span>4</span><small>On Way</small></div>
+          <div class="t-step" data-s="DELIVERED"><span>5</span><small>Delivered</small></div>
+        </div>
+      </div>
+
+      <!-- Delivery Partner & Order Info Card -->
+      <div class="side-stack">
+        <div class="card partner-card">
+          <span class="cute-pill green">🛵 Delivery Partner Assigned</span>
+          <div class="partner-row">
+            <div class="partner-avatar">🧑🏽‍✈️</div>
+            <div>
+              <h3 id="partner-name">Matching nearest rider...</h3>
+              <p id="partner-vehicle" class="tiny-hint">Checking live Redis radar</p>
+              <span id="partner-rating" class="rating-chip">★ 4.9 · Verified Partner</span>
+            </div>
+            <button id="btn-call-partner" class="call-btn" type="button" title="Call Delivery Partner">📞</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Order Details</h3>
+          <div class="meta-list">
+            <div><small>Order ID</small><strong id="track-order-id">--</strong></div>
+            <div><small>From Shop</small><strong id="track-shop-name">--</strong></div>
+            <div><small>Payment Mode</small><strong id="track-payment-method">--</strong></div>
+            <div><small>Delivering To</small><strong id="track-address-full">--</strong></div>
+          </div>
+
+          <div class="track-btns">
+            <button id="btn-track-other-orders" class="btn-green full-btn" type="button">📦 Track Other Orders (All Live)</button>
+            <button id="btn-track-ai" class="btn-primary full-btn" type="button">🤖 Ask Gemini AI About My Order</button>
+            <button id="btn-speed-deliver" class="btn-outline full-btn" type="button">⚡ Fast-Forward to Delivered</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 7: BACKEND INSPECTOR & SCALE CONSOLE ==================== -->
+  <section id="screen-backend" class="screen">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <span class="brand-emoji">⚙️</span>
+        <div>
+          <h2>Tomato Live Backend Console</h2>
+          <small>FastAPI · Neon Postgres · Upstash Redis · Gemini AI</small>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="btn-backend-refresh" class="btn-pill-sm green" type="button">↻ Refresh Live</button>
+      </div>
+    </header>
+
+    <div class="page-wrap">
+      <div class="backend-grid">
+        <div class="card">
+          <span class="cute-pill green">Live Infrastructure</span>
+          <h3 style="margin:8px 0;">System Health</h3>
+          <div class="health-row">
+            <div><small>PostgreSQL (Neon)</small><strong id="be-pg-status">Checking...</strong></div>
+            <div><small>Redis (Upstash)</small><strong id="be-redis-status">Checking...</strong></div>
+            <div><small>API Latency</small><strong id="be-latency">-- ms</strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="cute-pill">Competition API Docs</span>
+          <h3 style="margin:8px 0;">Direct Backend Endpoints</h3>
+          <p class="tiny-hint" style="margin-bottom:12px;">Open interactive FastAPI Swagger UI or raw JSON health check for judges:</p>
+          <div class="loc-btn-group">
+            <a id="be-docs-link" href="/docs" target="_blank" class="btn-primary" style="text-decoration:none;display:inline-block;padding:10px 16px;font-size:13px;">📘 Open Swagger /docs ↗</a>
+            <a id="be-health-link" href="/health" target="_blank" class="btn-outline" style="text-decoration:none;display:inline-block;padding:9px 14px;font-size:13px;">💚 Raw /health ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Concurrency & 100-Order Scale Tester -->
+      <div class="card">
+        <div class="card-title-row">
+          <div>
+            <h3>🚀 Live Multi-Order &amp; Concurrency Proof</h3>
+            <p class="tiny-hint">Fires simultaneous async orders + rider GPS pings into your real FastAPI, Postgres &amp; Redis backend.</p>
+          </div>
+          <div class="loc-btn-group">
+            <button id="btn-burst-20" class="btn-primary" type="button" style="padding:10px 14px;font-size:13px;">⚡ Test 20 Parallel Orders</button>
+            <button id="btn-burst-100" class="btn-green" type="button" style="padding:10px 14px;font-size:13px;">🔥 Test 100 Parallel Requests</button>
+          </div>
+        </div>
+        <div id="burst-result" class="gps-note">Click either button above to run a real live load test against your backend.</div>
+      </div>
+
+      <!-- Active Orders & Live Delivery Partners Table -->
+      <div class="card">
+        <div class="card-title-row">
+          <h3>📦 Live Orders &amp; Active Tracking Feed</h3>
+          <span id="be-order-count" class="cute-pill">0 orders in session</span>
+        </div>
+        <div id="be-orders-table" class="ops-table-wrap">
+          <p class="tiny-hint">Place an order in Frontend (or click "Test 20 Parallel Orders") to see live database rows here.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 8: TRACK ALL / 100 LIVE ORDERS ==================== -->
+  <section id="screen-orders" class="screen">
+    <header class="topbar">
+      <button id="btn-orders-back" class="back-btn" type="button">← Back to Menu</button>
+      <h2>All Live Orders</h2>
+      <button id="btn-spawn-100" class="btn-pill-sm green" type="button">🚀 Load 100 Live Orders</button>
+    </header>
+
+    <div class="page-wrap">
+      <!-- Live Fleet Summary Counters -->
+      <div class="orders-stats-row">
+        <div class="stat-pill-card">
+          <small>TOTAL ORDERS</small>
+          <strong id="orders-stat-total">0</strong>
+        </div>
+        <div class="stat-pill-card green">
+          <small>ON THE WAY LIVE</small>
+          <strong id="orders-stat-active">0</strong>
+        </div>
+        <div class="stat-pill-card">
+          <small>DELIVERED</small>
+          <strong id="orders-stat-delivered">0</strong>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="controls-bar">
+        <input id="orders-search-input" type="search" placeholder="🔍 Search Order ID, shop, area, or delivery partner..." />
+        <div id="orders-filter-pills" class="cat-pills">
+          <button class="cat-pill active" data-filter="all" type="button">All</button>
+          <button class="cat-pill" data-filter="active" type="button">🛵 On the Way</button>
+          <button class="cat-pill" data-filter="preparing" type="button">📦 Packing</button>
+          <button class="cat-pill" data-filter="delivered" type="button">✅ Delivered</button>
+        </div>
+      </div>
+
+      <!-- Clickable Orders List -->
+      <div id="all-orders-grid" class="orders-grid">
+        <div class="card" style="grid-column:1/-1;text-align:center;">
+          No orders yet! Place a tomato order or click <strong>🚀 Load 100 Live Orders</strong> above to track 100 deliveries at once.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FLOATING CUTE TOMATO AI ASSISTANT ==================== -->
+  <button id="btn-ai-fab" class="ai-fab" type="button">
+    <span>🍅</span>
+    <strong>Tomato AI</strong>
+  </button>
+
+  <aside id="ai-drawer" class="ai-drawer hidden">
+    <div class="ai-header">
+      <div>
+        <h3>🍅 Tomato AI Helper</h3>
+        <small id="ai-mode-badge">Shopping &amp; Live Order Assistant</small>
+      </div>
+      <button id="btn-ai-close" class="notif-close" type="button">✕</button>
+    </div>
+
+    <div id="ai-chat-body" class="ai-chat-body">
+      <div class="chat-msg bot">
+        Hi! I'm <strong>Tomato AI</strong> 🍅 Ask me which tomato is best for sambar, rasam, or salads — or after ordering, ask me <em>"Where is my order?"</em> for live Gemini tracking!
+      </div>
+    </div>
+
+    <div id="ai-chips" class="ai-chips">
+      <button type="button" data-q="Which tomato is best for sambar and rasam?">Best for sambar?</button>
+      <button type="button" data-q="Which tomato is best for salads?">Best for salad?</button>
+      <button type="button" data-q="Where is my order and what is the ETA?">Where is my order?</button>
+    </div>
+
+    <form id="ai-chat-form" class="ai-form">
+      <input id="ai-chat-input" type="text" placeholder="Ask Tomato AI anything..." required />
+      <button type="submit" class="btn-primary">Send</button>
+    </form>
+  </aside>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
